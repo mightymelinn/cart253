@@ -56,10 +56,14 @@ export const worldOctree = new Octree();
 // add game state
 export const game = { started: false, ended: false };
 
-// add house from UE5
-new GLTFLoader().load('L_house.glb', (gltf) => {
+// add environment from UE5
+new GLTFLoader().load('Abandoned_school.glb', (gltf) => {
   const house = gltf.scene;
   scene.add(house);
+
+// set up the environment
+  house.position.y = 4.25;
+  house.updateMatrixWorld(true);
 
   house.traverse((obj) => {
     if (!obj.isMesh) return;
