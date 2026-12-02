@@ -56,7 +56,7 @@ export const worldOctree = new Octree();
 // add game state
 export const game = { started: false, ended: false, loaded: false };
 
-// add environment from UE5
+// add environment
 new GLTFLoader().load('Abandoned_school.glb', (gltf) => {
   const house = gltf.scene;
   scene.add(house);
@@ -71,32 +71,36 @@ new GLTFLoader().load('Abandoned_school.glb', (gltf) => {
     obj.receiveShadow = true;
   });
 
-  // add collision
+// add collision
   worldOctree.fromGraphNode(house);
-});
 
-game.loaded = true;
+  game.loaded = true;
   document.getElementById('startText').textContent = 'Click anywhere to begin';
+});
 
 // add pickup items
 export const items = [];
-const itemPositions = [
-  [8.29, 0.25, -1.30],
-  [9.80, 0.25, 4.87],
-  [14.38, 0.25, 1.90],
+const itemModels = [
+  { file: 'item_candle.glb', position: [0, 0, 0], scale: 0.2 }, // CHANGE LATER
+  { file: 'item_pot.glb', position: [0, 0, 0], scale: 0.2 },    // CHANGE LATER
+  { file: 'item_radio.glb', position: [0, 0, 0], scale: 0.5 },  // CHANGE LATER
 ];
 
-for (const pos of itemPositions) {
-  const item = new THREE.Mesh(
-    new THREE.BoxGeometry(0.5, 0.5, 0.5),
-    new THREE.MeshStandardMaterial({ color: 'yellow' })
-  );
-  item.position.set(...pos);
-  item.castShadow = true;
+const itemLoader = new GLTFLoader();
+for (const data of itemModels) {
+  
+  const item = new THREE.Group();
+  item.position.set(...data.position);
+  item.scale.setScalar(data.scale);
   scene.add(item);
   items.push(item);
-  item.userData.box = new THREE.Box3().setFromObject(item);
-  solidBoxes.push(item.userData.box);
+
+  itemLoader.load(data.file, (gltf) => {
+    gltf.scene.traverse((obj) => obj.castShadow = true);
+    item.add(gltf.scene);
+    item.userData.box = new THREE.Box3().setFromObject(item);
+    solidBoxes.push(item.userData.box);
+  });
 }
 
 export function updateWorld(dt) {

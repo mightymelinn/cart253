@@ -74,7 +74,7 @@ function catchPlayer() {
   footsteps.pause();
   const message = document.createElement('div');
   message.textContent = 'She caught you';
-  message.style.cssText = 'position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); color:red; font:48px sans-serif;';
+    message.style.cssText = 'position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); color:red; font:48px "Special Elite", monospace; text-shadow:0 2px 8px black; z-index:10;';
   document.body.appendChild(message);
   //setTimeout(() => location.reload(), 1000); // setting a timeout to reload the page for 1 second CHANGE LATER
 }

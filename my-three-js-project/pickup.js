@@ -11,15 +11,15 @@ raycaster.far = range;
 const screenCenter = new THREE.Vector2(0, 0);
 let lookedAt = null;
 
-// items.json data
+// json data
 let itemData = [];
 fetch('items.json')
   .then((response) => response.json())
   .then((data) => itemData = data);
 
-// show dialogue text when picking up items
+// show dialogue text when picking up
 const noteText = document.createElement('div');
-noteText.style.cssText = 'position:fixed; bottom:60px; left:50%; transform:translateX(-50%); color:white; font:20px Georgia, serif; text-align:center; display:none; pointer-events:none;';
+noteText.style.cssText = 'position:fixed; bottom:60px; left:50%; transform:translateX(-50%); color:white; font:20px "Special Elite", monospace; text-align:center; text-shadow:0 2px 8px black; display:none; pointer-events:none;';
 document.body.appendChild(noteText);
 let noteTimer;
 
@@ -36,21 +36,28 @@ const pickupSound = new Audio('ES_Pickup.mp3');
 // pickup UI
 const pickupText = document.createElement('div');
 pickupText.textContent = 'Press E to pick up';
-pickupText.style.cssText = 'position:fixed; transform:translate(-50%, -100%); color:white; font:16px sans-serif; display:none; pointer-events:none;';
+pickupText.style.cssText = 'position:fixed; transform:translate(-50%, -100%); color:white; font:16px "Special Elite", monospace; text-shadow:0 2px 8px black; display:none; pointer-events:none;';
 document.body.appendChild(pickupText);
 const textPosition = new THREE.Vector3();
 
-// progress UI (hidden until the game starts)
+// progress UI
 const total = pickables.length;
 const progress = document.createElement('div');
 progress.id = 'progress';
-progress.style.cssText = 'position:fixed; top:20px; left:20px; color:white; font:20px sans-serif; display:none;';
+progress.style.cssText = 'position:fixed; top:20px; left:20px; color:white; font:20px "Special Elite", monospace; text-shadow:0 2px 8px black; display:none;';
 document.body.appendChild(progress);
 
 function updateProgress() {
   progress.textContent = `Items: ${total - pickables.length}/${total}`;
 }
 updateProgress();
+
+// glow
+function setGlow(item, color) {
+  item.traverse((obj) => {
+    if (obj.material && obj.material.emissive) obj.material.emissive.setHex(color);
+  });
+}
 
 // game end
 function endGame() {
@@ -66,7 +73,7 @@ addEventListener('keydown', (e) => {
   if (data) showNote(data.note);
   pickupSound.currentTime = 0;
   pickupSound.play();
-  solidBoxes.splice(solidBoxes.indexOf(lookedAt.userData.box), 1);
+  if (lookedAt.userData.box) solidBoxes.splice(solidBoxes.indexOf(lookedAt.userData.box), 1);
   pickables.splice(pickables.indexOf(lookedAt), 1);
   lookedAt = null;
 
@@ -79,15 +86,18 @@ export function updatePickup() {
   const nearby = pickables.filter((item) => camera.position.distanceTo(item.position) < range);
   outlinePass.selectedObjects = nearby;
 
-  // more feedback when the player is looking at (will cahnge to text UI later)
-  if (lookedAt) lookedAt.material.emissive.setHex(0x000000);
+  // remove glow
+  if (lookedAt) setGlow(lookedAt, 0x000000);
 
+  // find which item the player is looking at
   raycaster.setFromCamera(screenCenter, camera);
   const hit = raycaster.intersectObjects(nearby)[0];
-  lookedAt = hit ? hit.object : null;
+  let target = hit ? hit.object : null;
+  while (target && !items.includes(target)) target = target.parent;
+  lookedAt = target;
 
   // show white glow
-  if (lookedAt) lookedAt.material.emissive.setHex(0x666666);
+  if (lookedAt) setGlow(lookedAt, 0x666666);
 
   // show text UI
   if (lookedAt) {
