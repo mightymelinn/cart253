@@ -11,9 +11,9 @@ import { Octree } from 'three/addons/math/Octree.js';
 
 // set up
 export const scene = new THREE.Scene();
-scene.background = new THREE.Color('black');
+scene.background = new THREE.Color('#0b0b0b');
 export const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 1000);
-camera.position.set(14.64, 1.6, -1.01);
+camera.position.set(14.56, 1.6, 12.30);
 
 export const renderer = new THREE.WebGLRenderer();
 renderer.setSize(innerWidth, innerHeight);
@@ -40,14 +40,26 @@ export const ambience = new Audio('ES_Fluxure - Ethan Sloan.mp3');
 ambience.loop = true;
 ambience.volume = 0.3;
 
-// add lights
-const sun = new THREE.DirectionalLight('#fff2e0', 3);
-sun.position.set(5, 10, 5);
+// add lights (moonlight)
+const sun = new THREE.DirectionalLight('#9fb4d9', 1);
+sun.position.set(20, 40, 10);
 sun.castShadow = true;
-Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 });
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, far: 150 });
+sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun);
 
-scene.add(new THREE.HemisphereLight('white', 'gray', 0.1));
+scene.add(new THREE.HemisphereLight('#8fa3c7', '#1a1a1a', 0.3));
+
+// add fog
+scene.fog = new THREE.FogExp2('#0b0b0b', 0.06);
+
+// add flashlight (follows the camera)
+const flashlight = new THREE.SpotLight('#fff2e0', 20, 25, Math.PI / 7, 0.4, 1.5);
+camera.add(flashlight);
+camera.add(flashlight.target);
+flashlight.target.position.set(0, 0.3, -1);
+scene.add(camera);
 
 // add collision
 export const solidBoxes = [];
@@ -81,9 +93,9 @@ new GLTFLoader().load('Abandoned_school.glb', (gltf) => {
 // add pickup items
 export const items = [];
 const itemModels = [
-  { file: 'item_candle.glb', position: [0, 0, 0], scale: 0.2 }, // CHANGE LATER
-  { file: 'item_pot.glb', position: [0, 0, 0], scale: 0.2 },    // CHANGE LATER
-  { file: 'item_radio.glb', position: [0, 0, 0], scale: 0.5 },  // CHANGE LATER
+  { file: 'item_candle.glb', position: [5.44, 0, 31.64], scale: 0.2 }, // CHANGE LATER
+  { file: 'item_pot.glb', position: [4.85, 0, -4.71], scale: 0.2 },    // CHANGE LATER
+  { file: 'item_radio.glb', position: [-11.02, 0, -0.51], scale: 0.5 },  // CHANGE LATER
 ];
 
 const itemLoader = new GLTFLoader();

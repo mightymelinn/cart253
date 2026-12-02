@@ -9,13 +9,14 @@ let mixer = null;
 // add enemy model
 new GLTFLoader().load('ANMS_HorrorMaidenMoveWalkJitteryForward.glb', (gltf) => {
   enemy = gltf.scene;
-  enemy.position.set(13.85, 0, -3.87);
+  enemy.position.set(22.44, 0, -0.86); // CHANGE LATER
   enemy.traverse((obj) => obj.castShadow = true);
   scene.add(enemy);
 
   if (gltf.animations.length) {
     mixer = new THREE.AnimationMixer(enemy);
     mixer.clipAction(gltf.animations[0]).play();
+    mixer.update(0); // show the first animation frame instead of a T-pose
   }
 });
 
@@ -66,6 +67,33 @@ const hearDistance = 50; // CHANGE LATER
 const enemySpeed = 3; // units per second CHANGE LATER
 const direction = new THREE.Vector3();
 
+// teleport when stuck on a wall
+const teleportSpots = [
+  [22.44, 0, -0.86],  // enemy spawn
+  [5.44, 0, 31.64],   // near candle
+  [4.85, 0, -4.71],   // near pot
+  [-11.02, 0, -0.51], // near radio
+];
+let stuckTime = 0;
+const lastPosition = new THREE.Vector3();
+const forward = new THREE.Vector3();
+const toSpot = new THREE.Vector3();
+
+function teleport() {
+  // only use spots behind the player and not too close
+  camera.getWorldDirection(forward);
+  const options = teleportSpots.filter(([x, , z]) => {
+    toSpot.set(x - camera.position.x, 0, z - camera.position.z);
+    return toSpot.length() > 4 && toSpot.dot(forward) < 0;
+  });
+  if (!options.length) return;
+
+  const [x, y, z] = options[Math.floor(Math.random() * options.length)];
+  enemy.position.set(x, y, z);
+  lastPosition.copy(enemy.position);
+  stuckTime = 0;
+}
+
 // game over condition
 let caught = false;
 
@@ -74,14 +102,18 @@ function catchPlayer() {
   footsteps.pause();
   const message = document.createElement('div');
   message.textContent = 'She caught you';
-    message.style.cssText = 'position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); color:red; font:48px "Special Elite", monospace; text-shadow:0 2px 8px black; z-index:10;';
+  message.style.cssText = 'position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); color:red; font:48px "Special Elite", monospace; text-shadow:0 2px 8px black; z-index:10;';
   document.body.appendChild(message);
   //setTimeout(() => location.reload(), 1000); // setting a timeout to reload the page for 1 second CHANGE LATER
 }
 
 export function updateEnemy(dt) {
   if (!enemy || caught) return;
-    // stop when the game ended
+
+  // wait until the game starts
+  if (!game.started) return;
+
+  // stop when the game ended
   if (game.ended) {
     footsteps.pause();
     return;
@@ -95,7 +127,7 @@ export function updateEnemy(dt) {
     return;
   }
 
-  // footsteps get louder based on distance
+  // footsteps get louder
   footsteps.volume = THREE.MathUtils.clamp(1 - distance / hearDistance, 0, 1);
 
   // freeze when the player is looking
@@ -114,5 +146,13 @@ export function updateEnemy(dt) {
   direction.normalize();
   enemy.position.addScaledVector(direction, enemySpeed * dt);
   collideWithHouse();
+
+  // check if she's stuck
+  const moved = enemy.position.distanceTo(lastPosition);
+  lastPosition.copy(enemy.position);
+  if (moved < enemySpeed * dt * 0.3) stuckTime += dt;
+  else stuckTime = 0;
+  if (stuckTime > 2) teleport();
+
   enemy.lookAt(camera.position.x, enemy.position.y, camera.position.z);
 }

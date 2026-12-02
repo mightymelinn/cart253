@@ -1,17 +1,17 @@
 import * as THREE from 'three';
-import { scene, camera, items, outlinePass, solidBoxes } from './world.js';
+import { scene, camera, items, outlinePass, solidBoxes, game } from './world.js';
 import { showLetter } from './ui.js';
 
 // Game mechanics: pick up 3 objects
 
-const pickables = [...items]; // list of my pickable objects
+const pickables = [...items];
 const range = 2.5;
 const raycaster = new THREE.Raycaster();
 raycaster.far = range;
 const screenCenter = new THREE.Vector2(0, 0);
 let lookedAt = null;
 
-// json data
+// items.json data
 let itemData = [];
 fetch('items.json')
   .then((response) => response.json())
@@ -52,7 +52,47 @@ function updateProgress() {
 }
 updateProgress();
 
-// glow
+// item indicator
+const indicator = document.createElement('div');
+indicator.style.cssText = 'position:fixed; top:20px; left:50%; transform:translateX(-50%); color:white; font:18px "Special Elite", monospace; text-shadow:0 2px 8px black; text-align:center; display:none; pointer-events:none;';
+const arrow = document.createElement('div');
+arrow.textContent = '▲';
+arrow.style.cssText = 'font-size:28px;';
+const arrowText = document.createElement('div');
+indicator.append(arrow, arrowText);
+document.body.appendChild(indicator);
+const lookDirection = new THREE.Vector3();
+
+function updateIndicator() {
+  if (!game.started || game.ended || !pickables.length) {
+    indicator.style.display = 'none';
+    return;
+  }
+
+  // find the nearest item
+  let nearest = null;
+  let nearestDistance = Infinity;
+  for (const item of pickables) {
+    const distance = camera.position.distanceTo(item.position);
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearest = item;
+    }
+  }
+
+  // turn the arrow toward it
+  camera.getWorldDirection(lookDirection);
+  const lookAngle = Math.atan2(lookDirection.x, lookDirection.z);
+  const itemAngle = Math.atan2(nearest.position.x - camera.position.x, nearest.position.z - camera.position.z);
+  arrow.style.transform = `rotate(${lookAngle - itemAngle}rad)`;
+
+  // name and distance
+  const data = itemData[items.indexOf(nearest)];
+  arrowText.textContent = `${data ? data.name : 'Item'} · ${Math.round(nearestDistance)}m`;
+  indicator.style.display = 'block';
+}
+
+// glow every part
 function setGlow(item, color) {
   item.traverse((obj) => {
     if (obj.material && obj.material.emissive) obj.material.emissive.setHex(color);
@@ -86,7 +126,7 @@ export function updatePickup() {
   const nearby = pickables.filter((item) => camera.position.distanceTo(item.position) < range);
   outlinePass.selectedObjects = nearby;
 
-  // remove glow
+  // remove glow from the last item
   if (lookedAt) setGlow(lookedAt, 0x000000);
 
   // find which item the player is looking at
@@ -112,4 +152,7 @@ export function updatePickup() {
   } else {
     pickupText.style.display = 'none';
   }
+
+  // point to the nearest item
+  updateIndicator();
 }
