@@ -54,7 +54,7 @@ export const solidBoxes = [];
 export const worldOctree = new Octree();
 
 // add game state
-export const game = { started: false, ended: false };
+export const game = { started: false, ended: false, loaded: false };
 
 // add environment from UE5
 new GLTFLoader().load('Abandoned_school.glb', (gltf) => {
@@ -74,6 +74,9 @@ new GLTFLoader().load('Abandoned_school.glb', (gltf) => {
   // add collision
   worldOctree.fromGraphNode(house);
 });
+
+game.loaded = true;
+  document.getElementById('startText').textContent = 'Click anywhere to begin';
 
 // add pickup items
 export const items = [];

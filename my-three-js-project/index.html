@@ -44,7 +44,7 @@
     <section id="game">
       <div id="menu">
         <div style="text-align:center;">
-          <p class="breathing" style="font-size:22px; margin:0;">Click anywhere to begin</p>
+          <p id="startText" class="breathing" style="font-size:22px; margin:0;">Loading...</p>
           <p style="margin-top:24px; font-size:14px; opacity:0.6;">Mouse to look | WASD to move | E to pick up</p>
         </div>
       </div>
@@ -56,6 +56,20 @@
       <p>Thank you so much for playing.</p>
       <a href="https://store.steampowered.com/app/3803600/I_Against_Me/" target="_blank" style="display:inline-block; margin-top:20px; padding:12px 24px; background:#1b2838; color:white; text-decoration:none; font-family:sans-serif;">Wishlist on Steam</a>
     </div>
+
+    <script>
+  // fixed fade-in on scroll (make it load asap)
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15 });
+
+  document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+</script>
 
     <script type="module" src="/main.js"></script>
   </body>
